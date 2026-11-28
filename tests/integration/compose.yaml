@@ -1,0 +1,61 @@
+# Integration test (CI): the relay image against a mock panel with a mock Wings console socket,
+# a mock Expo push API and a real ntfy server. Driven by run.py; nothing leaves the runner.
+name: relay-it
+
+x-python: &python
+  image: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+  volumes:
+    - ../mocks.py:/mocks.py:ro
+  read_only: true
+
+services:
+  mockpanel:
+    <<: *python
+    command: ["python3", "/mocks.py", "panel", "--port", "8081", "--public-host", "mockpanel"]
+    ports: ["127.0.0.1:8081:8081"]
+
+  mockpush:
+    <<: *python
+    command: ["python3", "/mocks.py", "push", "--port", "8082"]
+    ports: ["127.0.0.1:8082:8082"]
+
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.2@sha256:ca35419d29a834824db2440fa9320897fbe40b026c5fc2360c76ed3501b5e716
+    command: serve
+    environment:
+      NTFY_BASE_URL: http://ntfy
+      NTFY_LISTEN_HTTP: ":80"
+    ports: ["127.0.0.1:8083:80"]
+
+  relay:
+    build: ../..
+    image: lumen-console-relay:it
+    depends_on: [mockpanel, mockpush, ntfy]
+    environment:
+      RELAY_SECRET_KEY: ${RELAY_SECRET_KEY:?run.py sets it}
+      RELAY_INSECURE_TEST_MODE: "true"
+      RELAY_PUBLIC_URL: http://127.0.0.1:8080
+      RELAY_POLL_SECONDS: "2"
+      RELAY_COOLDOWN_MINUTES: "0"
+      EXPO_PUSH_URL: http://mockpush:8082/--/api/v2/push/send
+      NTFY_URL: http://ntfy
+      RELAY_LOG_LEVEL: debug
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - relay-data:/data
+    read_only: true
+    tmpfs: ["/tmp:size=8m"]
+    mem_limit: 96m
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)
+      interval: 3s
+      start_period: 5s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  relay-data:
