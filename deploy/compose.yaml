@@ -1,0 +1,39 @@
+# Lumen Console Relay with Docker Compose (docs/install.md).
+# Listens on 127.0.0.1:2590 only; the web server in front terminates TLS (apache-relay.conf).
+# Settings and secrets come from one env file (examples/relay.env), owned by root, mode 600.
+name: lumen-console-relay
+
+services:
+  relay:
+    # Built from this checkout. After the first release the image can also be pulled:
+    #   image: ghcr.io/luminare-dev/lumen-console-relay:<version>
+    build: ..
+    image: lumen-console-relay:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2590:8080"
+    env_file:
+      - ${RELAY_ENV_FILE:-/etc/lumen-console-relay/relay.env}
+    environment:
+      RELAY_LISTEN: "0.0.0.0:8080"
+      RELAY_DATA_DIR: /data
+      RELAY_TRUST_PROXY: "true"
+    volumes:
+      - relay-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    mem_limit: 96m
+    memswap_limit: 96m
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  relay-data:
