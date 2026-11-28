@@ -107,6 +107,9 @@ class Relay:
         label = str(body.get("label", ""))[:60]
         if transport not in TRANSPORTS or transport not in self.engine.transports:
             raise ApiError(400, "transport", f"transport must be one of {', '.join(self.engine.transports)}")
+        if transport == "ntfy" and not address:
+            # The relay picks the topic: 24 random characters, so nobody can guess it.
+            address = self.config.ntfy_topic_prefix + crypto.token(18)
         reason = self.engine.transports[transport].validate(address)
         if reason:
             raise ApiError(400, "address", reason)
@@ -142,7 +145,8 @@ class Relay:
                 continue
             panels.append({**p.public(), "events": subs.get(p.id, []), "lastPollAt": p.last_poll_at,
                            "lastError": p.last_error, "enabled": p.enabled})
-        return {"device": {"id": device.id, "transport": device.transport, "label": device.label,
+        topic = {"ntfyTopic": device.address} if device.transport == "ntfy" else {}
+        return {"device": {"id": device.id, "transport": device.transport, "label": device.label, **topic,
                            "language": device.language, "platform": device.platform, "disabled": device.disabled,
                            "createdAt": device.created_at},
                 "panels": panels, "relay": self.info()}

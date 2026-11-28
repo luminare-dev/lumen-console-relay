@@ -9,7 +9,7 @@ from unittest import mock
 from lumen_relay import cli
 from lumen_relay.crypto import new_key
 
-from .helpers import KEY, make_store, make_config, temp_dir
+from .helpers import KEY, make_config, make_store, temp_dir
 from .mocks import APPLICATION_KEY, CLIENT_KEY, MockPanel
 
 
@@ -40,7 +40,8 @@ class CliTest(unittest.TestCase):
         code, out, _ = self.run_cli("panel", "add", "--id", "bad", "--url", self.panel.url, "--keys-stdin",
                                     stdin="ptlc_wrong\n")
         self.assertEqual(code, 1)
-        code, out, _ = self.run_cli("panel", "add", "--id", "Bad Id", "--url", self.panel.url, "--keys-stdin", stdin="k\n")
+        code, out, _ = self.run_cli("panel", "add", "--id", "Bad Id", "--url", self.panel.url, "--keys-stdin",
+                                    stdin="k\n")
         self.assertEqual(code, 2)
 
         code, out, _ = self.run_cli("panel", "check", "main")

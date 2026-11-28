@@ -72,6 +72,10 @@ def ntfy_messages() -> list[dict]:
         return [json.loads(line) for line in resp.read().decode().splitlines() if line.strip()]
 
 
+def ntfy_has(text: str) -> bool:
+    return any(m.get("message") == text for m in ntfy_messages())
+
+
 def expo_messages() -> list[dict]:
     return http("GET", f"{PUSH}/_mock/messages")[1]["expo"]
 
@@ -101,14 +105,17 @@ def main() -> int:
         assert status == 403, "a two-use code worked three times"
         print("ok: two devices paired, third use refused")
 
-        wait("first poll", lambda: http("GET", f"{RELAY}/v1/device", token=devices["expo"])[1]["panels"][0]["lastPollAt"])
+        def polled():
+            return http("GET", f"{RELAY}/v1/device", token=devices["expo"])[1]["panels"][0]["lastPollAt"]
+
+        wait("first poll", polled)
         wait("console sockets connected", lambda: len(http("GET", f"{PANEL}/_mock/state")[1]["ws_connected"]) == 2)
 
         http("POST", f"{PANEL}/_mock/ws/a1b2c3d4", {"event": "status", "args": ["offline"]})
         http("POST", f"{PANEL}/_mock/ws/a1b2c3d4",
              {"event": "daemon message", "args": ["Detected server process in a crashed state!"]})
         wait("crash push via Expo", lambda: any(m["body"] == "Main: Survival crashed." for m in expo_messages()), 20)
-        wait("crash push via ntfy", lambda: any(m.get("message") == "Main: Survival crashed." for m in ntfy_messages()), 20)
+        wait("crash push via ntfy", lambda: ntfy_has("Main: Survival crashed."), 20)
         crash = next(m for m in ntfy_messages() if m.get("message") == "Main: Survival crashed.")
         assert crash.get("priority") == 5 and "server=a1b2c3d4" in crash.get("click", ""), crash
 
@@ -116,7 +123,7 @@ def main() -> int:
         wait("disk push from polling", lambda: any("e5f6a7b8" == m["data"].get("server") and m["data"]["kind"] == "disk"
                                                    for m in expo_messages()), 20)
         http("POST", f"{PANEL}/_mock/node/1", {"up": False})
-        wait("node push", lambda: any(m.get("message") == "Main: node Node One does not answer." for m in ntfy_messages()), 20)
+        wait("node push", lambda: ntfy_has("Main: node Node One does not answer."), 20)
 
         status, alerts = http("GET", f"{RELAY}/v1/device/alerts", token=devices["ntfy"])
         print(f"ok: open alerts {[a['id'] for a in alerts['alerts']]}")

@@ -81,7 +81,8 @@ class PanelClient:
         self.timeout = timeout
 
     def _get(self, path: str, key: str | None, query: dict | None = None):
-        url = self.origin + path + (("?" + urlencode({k: v for k, v in query.items() if v is not None})) if query else "")
+        params = {k: v for k, v in (query or {}).items() if v is not None}
+        url = self.origin + path + ("?" + urlencode(params) if params else "")
         return json_request("GET", url, token=key, timeout=self.timeout, allow_http=self.allow_http)
 
     def _all(self, path: str, key: str | None, query: dict | None = None, limit: int = 300) -> list[dict]:

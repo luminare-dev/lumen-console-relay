@@ -2,7 +2,16 @@
 
 import unittest
 
-from lumen_relay.evaluate import MIB, NodeSnapshot, ServerSnapshot, Settings, Thresholds, evaluate, js_round, node_allocation
+from lumen_relay.evaluate import (
+    MIB,
+    NodeSnapshot,
+    ServerSnapshot,
+    Settings,
+    Thresholds,
+    evaluate,
+    js_round,
+    node_allocation,
+)
 
 TH = Thresholds()
 

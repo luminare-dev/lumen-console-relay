@@ -102,7 +102,8 @@ def evaluate(servers: list[ServerSnapshot], nodes: list[NodeSnapshot] | None, pr
                                         {"server": s.name, "percent": js_round(percent), "serverId": s.identifier}))
         if settings.backups and s.latest_backup and s.latest_backup.get("failed"):
             alerts.append(Alert(f"backup:{s.identifier}:{s.latest_backup['uuid']}", "backup", "warning",
-                                {"server": s.name, "backup": s.latest_backup.get("name", ""), "serverId": s.identifier}))
+                                {"server": s.name, "backup": s.latest_backup.get("name", ""),
+                                 "serverId": s.identifier}))
 
     if settings.nodes:
         for n in nodes or []:

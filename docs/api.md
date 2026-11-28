@@ -27,7 +27,8 @@ POST /v1/devices
 - `pairing`: a code from `lumen-relay pair` (case and dashes do not matter) or the
   `RELAY_REGISTRATION_SECRET`.
 - `transport`: `expo` (address: an Expo push token) or `ntfy` (address: a topic that starts
-  with the relay's `ntfy.prefix` and has 16 to 64 more letters, digits, `-` or `_`).
+  with the relay's `ntfy.prefix` and has 16 to 64 more letters, digits, `-` or `_`; leave it
+  empty and the relay makes a random topic, answered as `device.ntfyTopic`).
 - `language`: `en` or `de`; `platform`: `ios`, `android`, `web` or `other`; `label`: up to 60
   characters.
 
@@ -39,7 +40,7 @@ subscribed to every event of every panel its code allows. Errors: `400 transport
 
 ```json
 {
-  "device": {"id": "aR_ZIa0EM9Mg", "transport": "expo", "label": "Phone", "language": "de",
+  "device": {"id": "aR_ZIa0EM9Mg", "transport": "ntfy", "ntfyTopic": "lumenrelay_…", "label": "Phone", "language": "de",
              "platform": "ios", "disabled": null, "createdAt": 1795000000},
   "panels": [{"id": "main", "name": "Main", "origin": "https://panel.example.org",
               "flavor": "pterodactyl", "realtime": true, "nodes": true, "thresholds": {},

@@ -7,6 +7,7 @@ Text frames only, client frames masked, ping answered, fragmented messages joine
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import os
 import socket
@@ -144,10 +145,8 @@ class WebSocket:
                 continue
             if opcode == OP_CLOSE:
                 code = struct.unpack("!H", payload[:2])[0] if len(payload) >= 2 else 1005
-                try:
+                with contextlib.suppress(OSError):
                     self.sock.sendall(encode_frame(OP_CLOSE, payload[:2]))
-                except OSError:
-                    pass
                 raise WebSocketClosed(code, payload[2:].decode(errors="replace"))
             if opcode != OP_CONT:
                 first, parts, size = opcode, [], 0
@@ -162,11 +161,7 @@ class WebSocket:
                 return b"".join(parts).decode(errors="replace")
 
     def close(self, code: int = 1000) -> None:
-        try:
+        with contextlib.suppress(OSError):
             self.sock.sendall(encode_frame(OP_CLOSE, struct.pack("!H", code)))
-        except OSError:
-            pass
-        try:
+        with contextlib.suppress(OSError):
             self.sock.close()
-        except OSError:
-            pass

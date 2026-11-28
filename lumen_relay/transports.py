@@ -95,7 +95,8 @@ class ExpoTransport(Transport):
         if ticket.get("status") == "ok":
             return Result(True, detail="expo: ok")
         error = (ticket.get("details") or {}).get("error", "")
-        return Result(False, gone=error == "DeviceNotRegistered", detail=f"expo: {error or ticket.get('message', 'error')}"[:200])
+        detail = f"expo: {error or ticket.get('message', 'error')}"[:200]
+        return Result(False, gone=error == "DeviceNotRegistered", detail=detail)
 
 
 class NtfyTransport(Transport):
@@ -111,7 +112,9 @@ class NtfyTransport(Transport):
     def validate(self, address: str) -> str | None:
         if not self.url:
             return "this relay has no ntfy server"
-        return None if self.topic_re.match(address) else f"the topic must start with {self.prefix} and have 16 to 64 more letters or digits"
+        if self.topic_re.match(address):
+            return None
+        return f"the topic must start with {self.prefix} and have 16 to 64 more letters or digits"
 
     def send(self, address: str, push: Push) -> Result:
         payload = {

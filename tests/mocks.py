@@ -85,11 +85,13 @@ class PanelState:
     def reset(self) -> None:
         with self.lock:
             self.servers = {
-                "a1b2c3d4": {"identifier": "a1b2c3d4", "uuid": "a1b2c3d4-0000-4000-8000-000000000001", "name": "Survival",
+                "a1b2c3d4": {"identifier": "a1b2c3d4", "uuid": "a1b2c3d4-0000-4000-8000-000000000001",
+                             "name": "Survival",
                              "node": "Node One", "status": None, "state": "running", "disk_bytes": 100 * 1024 * 1024,
                              "memory_bytes": 512 * 1024 * 1024, "limits": {"disk": 1024, "memory": 2048},
                              "feature_limits": {"backups": 2}, "backups": [], "daemon_down": False},
-                "e5f6a7b8": {"identifier": "e5f6a7b8", "uuid": "e5f6a7b8-0000-4000-8000-000000000002", "name": "Creative",
+                "e5f6a7b8": {"identifier": "e5f6a7b8", "uuid": "e5f6a7b8-0000-4000-8000-000000000002",
+                             "name": "Creative",
                              "node": "Node One", "status": None, "state": "running", "disk_bytes": 10 * 1024 * 1024,
                              "memory_bytes": 256 * 1024 * 1024, "limits": {"disk": 1024, "memory": 2048},
                              "feature_limits": {"backups": 0}, "backups": [], "daemon_down": False},
@@ -179,7 +181,8 @@ class PanelHandler(BaseHTTPRequestHandler):
                 return self.error(401, "bad key")
             if path == "/api/application/nodes":
                 with st.lock:
-                    nodes = [dict(n, fqdn=st.public_host, daemon_listen=n["daemon_listen"] or st.port) for n in st.nodes]
+                    nodes = [dict(n, fqdn=st.public_host, daemon_listen=n["daemon_listen"] or st.port)
+                             for n in st.nodes]
                 return self.reply(200, fractal_list(nodes, "node"))
             return self.error(404)
         if not path.startswith("/api/client"):
@@ -366,7 +369,8 @@ def main() -> int:
     parser.add_argument("--public-host", default="127.0.0.1")
     parser.add_argument("--keys-out", help="write the test keys to this file (one per line)")
     args = parser.parse_args()
-    mock = MockPanel("0.0.0.0", args.port, args.public_host) if args.kind == "panel" else MockPush("0.0.0.0", args.port)  # noqa: S104
+    host = "0.0.0.0"  # noqa: S104 - inside the test container
+    mock = MockPanel(host, args.port, args.public_host) if args.kind == "panel" else MockPush(host, args.port)
     if args.keys_out:
         Path(args.keys_out).write_text(f"{CLIENT_KEY}\n{APPLICATION_KEY}\n", encoding="utf-8")
     print(f"mock {args.kind} on :{mock.port}", flush=True)

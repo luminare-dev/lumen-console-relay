@@ -138,6 +138,11 @@ class EndToEndTest(unittest.TestCase):
         status, body = h.register("ntfy", NTFY_TOPIC, "s" * 32)
         self.assertEqual(status, 201, body)
         self.assertEqual(len(body["panels"]), 1)
+        self.assertEqual(body["device"]["ntfyTopic"], NTFY_TOPIC)
+        # no topic given: the relay makes one
+        status, body = h.register("ntfy", "", "s" * 32)
+        self.assertEqual(status, 201, body)
+        self.assertRegex(body["device"]["ntfyTopic"], r"^lumenrelay_[A-Za-z0-9_-]{24}$")
 
     def test_poll_pushes_once_per_problem_with_cooldown(self):
         h = self.h

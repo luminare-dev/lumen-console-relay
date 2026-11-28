@@ -226,7 +226,8 @@ class Store:
             sets.append(f"{name} = ?")
             args.append(value)
         if sets:
-            self._x(f"UPDATE panels SET {', '.join(sets)} WHERE id = ?", [*args, panel_id])  # noqa: S608 - names checked
+            sql = f"UPDATE panels SET {', '.join(sets)} WHERE id = ?"  # noqa: S608 - column names from `allowed`
+            self._x(sql, [*args, panel_id])
 
     def panels(self, enabled_only: bool = False) -> list[Panel]:
         sql = "SELECT * FROM panels" + (" WHERE enabled = 1" if enabled_only else "") + " ORDER BY name"
@@ -248,7 +249,8 @@ class Store:
                     if row[col] is not None:
                         ctx = f"panel:{row['id']}:{col}"
                         value = self.box.seal(self.box.open(row[col], ctx), ctx)
-                        self._db.execute(f"UPDATE panels SET {col} = ? WHERE id = ?", (value, row["id"]))  # noqa: S608
+                        sql = f"UPDATE panels SET {col} = ? WHERE id = ?"  # noqa: S608 - fixed column names
+                        self._db.execute(sql, (value, row["id"]))
                         count += 1
             for row in self._db.execute("SELECT id, address FROM devices").fetchall():
                 ctx = f"device:{row['id']}:address"
@@ -269,8 +271,8 @@ class Store:
         """Consumes one use of a pairing code; returns its panel ids ("*" = all) or None."""
         now = self.now()
         with self._lock:
-            rows = self._db.execute("SELECT panels FROM pairing WHERE code_hash = ? AND expires_at >= ? AND uses_left > 0",
-                                    (digest(code), now)).fetchall()
+            rows = self._db.execute("SELECT panels FROM pairing WHERE code_hash = ? AND expires_at >= ? "
+                                    "AND uses_left > 0", (digest(code), now)).fetchall()
             if not rows:
                 return None
             self._db.execute("UPDATE pairing SET uses_left = uses_left - 1 WHERE code_hash = ?", (digest(code),))
@@ -292,8 +294,8 @@ class Store:
     def add_device(self, device_id: str, device_token: str, transport: str, address: str, platform: str,
                    label: str, language: str, panels: list[str]) -> None:
         now = self.now()
-        self._x("INSERT INTO devices (id, token_hash, transport, address, platform, label, language, panels, created_at, "
-                "last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        self._x("INSERT INTO devices (id, token_hash, transport, address, platform, label, language, panels, "
+                "created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (device_id, digest(device_token), transport, self.box.seal(address, f"device:{device_id}:address"),
                  platform, label, language, ",".join(panels), now, now))
 
@@ -332,7 +334,8 @@ class Store:
             try:
                 self._db.execute("DELETE FROM subscriptions WHERE device_id = ?", (device_id,))
                 for panel_id, events in subs.items():
-                    self._db.execute("INSERT INTO subscriptions VALUES (?, ?, ?)", (device_id, panel_id, ",".join(events)))
+                    self._db.execute("INSERT INTO subscriptions VALUES (?, ?, ?)",
+                                     (device_id, panel_id, ",".join(events)))
                 self._db.execute("COMMIT")
             except Exception:
                 self._db.execute("ROLLBACK")
@@ -349,7 +352,8 @@ class Store:
 
     def log_delivery(self, device_id: str, ok: bool, detail: str) -> None:
         now = self.now()
-        self._x("INSERT INTO deliveries (device_id, at, ok, detail) VALUES (?, ?, ?, ?)", (device_id, now, int(ok), detail[:200]))
+        self._x("INSERT INTO deliveries (device_id, at, ok, detail) VALUES (?, ?, ?, ?)",
+                (device_id, now, int(ok), detail[:200]))
         self._x("DELETE FROM deliveries WHERE at < ?", (now - 7 * 86400,))
 
     def deliveries_since(self, device_id: str, since: int) -> int:
@@ -377,7 +381,8 @@ class Store:
     def open_alert(self, panel_id: str, alert_id: str, kind: str, severity: str, params: dict) -> None:
         self._x("INSERT INTO alerts (panel_id, alert_id, kind, severity, params, opened_at) VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (panel_id, alert_id) DO UPDATE SET kind = excluded.kind, severity = excluded.severity, "
-                "params = excluded.params, opened_at = CASE WHEN closed_at IS NULL THEN opened_at ELSE excluded.opened_at END, "
+                "params = excluded.params, "
+                "opened_at = CASE WHEN closed_at IS NULL THEN opened_at ELSE excluded.opened_at END, "
                 "closed_at = NULL",
                 (panel_id, alert_id, kind, severity, json.dumps(params), self.now()))
 
@@ -386,13 +391,15 @@ class Store:
                 (self.now(), panel_id, alert_id))
 
     def mark_notified(self, panel_id: str, alert_id: str) -> None:
-        self._x("UPDATE alerts SET notified_at = ? WHERE panel_id = ? AND alert_id = ?", (self.now(), panel_id, alert_id))
+        self._x("UPDATE alerts SET notified_at = ? WHERE panel_id = ? AND alert_id = ?",
+                (self.now(), panel_id, alert_id))
 
     def prune_alerts(self, older_than: int) -> None:
         self._x("DELETE FROM alerts WHERE closed_at IS NOT NULL AND closed_at < ?", (older_than,))
 
     def states(self, panel_id: str) -> dict[str, str | None]:
-        return {r["server"]: r["state"] for r in self._q("SELECT server, state FROM states WHERE panel_id = ?", (panel_id,))}
+        rows = self._q("SELECT server, state FROM states WHERE panel_id = ?", (panel_id,))
+        return {r["server"]: r["state"] for r in rows}
 
     def set_states(self, panel_id: str, states: dict[str, str | None]) -> None:
         with self._lock:
@@ -407,5 +414,6 @@ class Store:
                 raise
 
     def set_state(self, panel_id: str, server: str, state: str | None) -> None:
-        self._x("INSERT INTO states VALUES (?, ?, ?) ON CONFLICT (panel_id, server) DO UPDATE SET state = excluded.state",
+        self._x("INSERT INTO states VALUES (?, ?, ?) "
+                "ON CONFLICT (panel_id, server) DO UPDATE SET state = excluded.state",
                 (panel_id, server, state))

@@ -19,7 +19,8 @@ import threading
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
-from . import __version__, config as configmod, crypto
+from . import __version__, crypto
+from . import config as configmod
 from .api import Relay, make_server
 from .crypto import Box
 from .engine import Engine
@@ -108,7 +109,9 @@ def cmd_panel_add(cfg, args) -> int:
             if client_key:
                 account = client.account()
                 flavor = client.detect_flavor()
-                admin = " (root admin: prefer a dedicated account, see docs/panel-access.md)" if account.get("admin") else ""
+                admin = ""
+                if account.get("admin"):
+                    admin = " (root admin: prefer a dedicated account, see docs/panel-access.md)"
                 print(f"client key ok: account {account.get('username', '?')}{admin}, panel {flavor}")
             if app_key:
                 client.nodes()
@@ -198,7 +201,7 @@ def cmd_panel_check(cfg, args) -> int:
         return 1
     snaps = [poller._server(client, s, True) for s in servers]
     nodes = [poller._node(client, n) for n in client.nodes()] if panel.application_key else None
-    print(f"{len(servers)} servers, {'%d nodes' % len(nodes) if nodes is not None else 'no node access'}")
+    print(f"{len(servers)} servers, {f'{len(nodes)} nodes' if nodes is not None else 'no node access'}")
     for s in snaps:
         print(f"  {s.identifier:10} {s.name[:30]:30} {s.status or s.state or s.error or '?'}")
     for alert in evaluate(snaps, nodes, store.states(panel.id), Settings(), thresholds_for(panel, cfg)):
@@ -237,7 +240,8 @@ def cmd_device_list(cfg, args) -> int:
     store = open_store(cfg)
     for d in store.devices():
         subs = store.subscriptions(d.id)
-        print(f"{d.id:14} {d.transport:5} {d.platform:8} {d.label[:24]:24} {d.language} last seen {when(d.last_seen_at)} "
+        print(f"{d.id:14} {d.transport:5} {d.platform:8} {d.label[:24]:24} {d.language} "
+              f"last seen {when(d.last_seen_at)} "
               f"panels {','.join(f'{k}[{len(v)}]' for k, v in subs.items()) or '-'}"
               f"{' DISABLED: ' + d.disabled if d.disabled else ''}")
     return 0

@@ -5,8 +5,8 @@ the app.
 
 ## ntfy (no Expo account)
 
-The app makes a random topic such as `lumenrelay_9f2c…` (24 random characters after the
-prefix) and registers it. The relay publishes to `NTFY_URL` with `NTFY_TOKEN`; you subscribe to
+At pairing the relay makes a random topic such as `lumenrelay_9f2c…` (24 random characters
+after the prefix) and tells the app. The relay publishes to `NTFY_URL` with `NTFY_TOKEN`; you subscribe to
 the same topic in the ntfy app on the phone. A tap on the notification opens the deep link, which
 opens the server in Lumen Console.
 

@@ -139,7 +139,8 @@ class Realtime:
 
     def sync(self, panel: Panel, servers: list[Server]) -> None:
         """Starts sockets for the panel's watchable servers and stops the ones no longer listed."""
-        wanted = {s.identifier: s for s in servers} if (self.config.realtime and panel.realtime and panel.client_key) else {}
+        on = self.config.realtime and panel.realtime and panel.client_key
+        wanted = {s.identifier: s for s in servers} if on else {}
         with self._lock:
             for key in [k for k in self._watchers if k[0] == panel.id and k[1] not in wanted]:
                 self._watchers.pop(key).stop.set()

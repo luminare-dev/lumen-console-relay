@@ -52,8 +52,8 @@ def decode_key(value: str, name: str = "RELAY_SECRET_KEY") -> bytes:
         except ValueError:
             pass
     try:
-        key = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_" if ("-" in value or "_" in value) else None,
-                               validate=True)
+        altchars = b"-_" if ("-" in value or "_" in value) else None
+        key = base64.b64decode(value + "=" * (-len(value) % 4), altchars=altchars, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise ConfigError(f"{name} is not base64 or hex") from exc
     if len(key) != 32:
