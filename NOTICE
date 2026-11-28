@@ -1,0 +1,27 @@
+Lumen Console Relay
+Copyright 2026 Paul Pasaurek
+
+The source code in this repository is licensed under Apache-2.0 (see the
+LICENSE file). That licence covers the code only.
+
+The names "Luminare Development" and "Luminare", the Luminare logo and mark,
+the name and logo of this project, the README header images, the social
+preview image and all files in docs/brand/ are not licensed under Apache-2.0
+or under any other licence in this repository. No permission is granted to
+use them, except as required for reasonable and customary use in describing
+the origin of the work and reproducing the content of this NOTICE file.
+
+The images in docs/brand/ contain text set in the Sora typeface, converted to
+outlines. Sora is Copyright 2019 The Sora Project Authors and is licensed
+under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+The font keeps its own licence.
+
+Pterodactyl, Hydrodactyl, Wings, Expo, ntfy
+This repository contains no code of these projects or services. It talks to
+their APIs and sends messages through them; they keep their own licences and
+terms. Not affiliated with or endorsed by the Pterodactyl project, the
+Blueprint project, Expo or ntfy.
+
+Python dependencies (installed at build time, not part of this repository):
+cryptography (Apache-2.0 or BSD-3-Clause), cffi (MIT-0), pycparser
+(BSD-3-Clause).

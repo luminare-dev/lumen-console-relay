@@ -1,0 +1,71 @@
+# Caller: lint, unit tests and the full-history secret scan on every pull request and push to main,
+# plus the project jobs:
+#   ruff         Python lint (ruff, pinned, run with pipx);
+#   integration  Docker image build, then tests/integration/run.py: the image against a mock panel
+#                (with a mock Wings console socket), a mock Expo push API and a real ntfy server.
+# The image is not pushed anywhere here; release.yml publishes it on a release only.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-ci.yml
+    with:
+      test-command: >-
+        python3 -m venv "$RUNNER_TEMP/relay-venv" &&
+        "$RUNNER_TEMP/relay-venv/bin/pip" install --quiet --require-hashes --only-binary=:all: -r requirements.txt &&
+        "$RUNNER_TEMP/relay-venv/bin/python" -m unittest discover -s tests -t . -v
+    permissions:
+      contents: read
+
+  secrets:
+    uses: ./.github/workflows/reusable-gitleaks.yml
+    permissions:
+      contents: read
+
+  ruff:
+    name: ruff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ruff check (version pinned)
+        run: pipx run ruff==0.17.6 check --output-format=github .
+
+  integration:
+    name: integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: |
+          docker build --pull -t lumen-console-relay:ci .
+          docker image inspect lumen-console-relay:ci --format 'size: {{.Size}} bytes, user: {{.Config.User}}'
+          docker run --rm lumen-console-relay:ci --version
+
+      - name: Integration test (mock panel, mock Expo, ntfy)
+        run: python3 tests/integration/run.py

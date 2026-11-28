@@ -1,0 +1,91 @@
+# gitleaks configuration: the built-in rules plus rules for game-server and chat secrets that
+# the defaults do not cover (checked against gitleaks 8.30.1's default config, 2026-10-06).
+# Run locally:  gitleaks git --redact --config .gitleaks.toml .
+title = "lumen-console-relay gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cfx-server-key"
+description = "FXServer license key (cfxk_...); the platform also scans public repositories for these"
+regex = '''\b(cfxk_[A-Za-z0-9]{10,40}_[A-Za-z0-9]{4,12})\b'''
+secretGroup = 1
+keywords = ["cfxk_"]
+
+  [[rules.allowlists]]
+  description = "documentation placeholder made of x characters"
+  regexes = ['''^cfxk_x+_x+$''']
+
+[[rules]]
+id = "fxserver-license-key-setting"
+description = "sv_licenseKey set to a literal value in a server config"
+regex = '''(?i)\bsv_licenseKey\s+["']?([A-Za-z0-9_]{16,64})["']?'''
+secretGroup = 1
+keywords = ["sv_licensekey"]
+
+  [[rules.allowlists]]
+  description = "templated values (Ansible/Jinja, environment variables, convar references)"
+  regexTarget = "line"
+  regexes = ['''\{\{.*\}\}''', '''\$\{?[A-Za-z_]''', '''changeme''']
+
+  [[rules.allowlists]]
+  description = "documentation placeholders (YOUR_..., example, placeholder, the x-placeholder key)"
+  regexes = ['''(?i)^your[_-]''', '''(?i)example|placeholder''', '''^cfxk_x+_x+$''']
+
+[[rules]]
+id = "txadmin-api-token"
+description = "TXHOST_API_TOKEN set to a literal value"
+regex = '''\bTXHOST_API_TOKEN\s*[=:]\s*["']?([A-Za-z0-9_-]{16,48})["']?'''
+secretGroup = 1
+keywords = ["txhost_api_token"]
+
+  [[rules.allowlists]]
+  description = "templated values and the documented 'disabled' value"
+  regexTarget = "line"
+  regexes = ['''\{\{.*\}\}''', '''\$\{?[A-Za-z_]''', '''(?i)=\s*["']?disabled''']
+
+  [[rules.allowlists]]
+  description = "documentation placeholders (your-..., example, placeholder)"
+  regexes = ['''(?i)^your[_-]''', '''(?i)example|placeholder''']
+
+[[rules]]
+id = "discord-webhook-url"
+description = "Discord webhook URL (anyone with the URL can post to the channel)"
+regex = '''https://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api/webhooks/[0-9]{17,20}/([A-Za-z0-9_-]{60,80})'''
+secretGroup = 1
+keywords = ["discord.com/api/webhooks", "discordapp.com/api/webhooks"]
+
+[[rules]]
+id = "pterodactyl-api-key"
+description = "Pterodactyl client (ptlc_) or application (ptla_) API key"
+regex = '''\b(ptl[ac]_[A-Za-z0-9]{43})\b'''
+secretGroup = 1
+keywords = ["ptlc_", "ptla_"]
+
+  [[rules.allowlists]]
+  description = "test keys made of one repeated letter, and x placeholders"
+  regexes = ['''^ptl[ac]_(c+|a+|x+)$''']
+
+[[rules]]
+id = "hydrodactyl-api-key"
+description = "Hydrodactyl API key (hydro_)"
+regex = '''\b(hydro_[A-Za-z0-9]{32,64})\b'''
+secretGroup = 1
+keywords = ["hydro_"]
+
+  [[rules.allowlists]]
+  description = "x placeholders"
+  regexes = ['''^hydro_x+$''']
+
+[[rules]]
+id = "relay-secret-key"
+description = "RELAY_SECRET_KEY set to a literal value"
+regex = '''\bRELAY_SECRET_KEY(?:_OLD)?\s*[=:]\s*["']?([A-Za-z0-9_+/-]{40,64}=*)["']?'''
+secretGroup = 1
+keywords = ["relay_secret_key"]
+
+  [[rules.allowlists]]
+  description = "templated values and placeholders"
+  regexTarget = "line"
+  regexes = ['''\$\{?[A-Za-z_]''', '''(?i)change-?me|placeholder|example''']
