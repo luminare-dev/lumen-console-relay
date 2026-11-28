@@ -230,7 +230,8 @@ class Store:
             self._x(sql, [*args, panel_id])
 
     def panels(self, enabled_only: bool = False) -> list[Panel]:
-        sql = "SELECT * FROM panels" + (" WHERE enabled = 1" if enabled_only else "") + " ORDER BY name"
+        sql = ("SELECT * FROM panels WHERE enabled = 1 ORDER BY name" if enabled_only
+               else "SELECT * FROM panels ORDER BY name")
         return [self._panel(r) for r in self._q(sql)]
 
     def panel(self, panel_id: str) -> Panel | None:
@@ -371,7 +372,8 @@ class Store:
                          notified_at=row["notified_at"])
 
     def alerts(self, panel_id: str, open_only: bool = True) -> dict[str, OpenAlert]:
-        sql = "SELECT * FROM alerts WHERE panel_id = ?" + (" AND closed_at IS NULL" if open_only else "")
+        sql = ("SELECT * FROM alerts WHERE panel_id = ? AND closed_at IS NULL" if open_only
+               else "SELECT * FROM alerts WHERE panel_id = ?")
         return {r["alert_id"]: self._alert(r) for r in self._q(sql, (panel_id,))}
 
     def alert(self, panel_id: str, alert_id: str) -> OpenAlert | None:
